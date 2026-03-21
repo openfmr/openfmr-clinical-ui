@@ -27,6 +27,11 @@ function Dashboard() {
   useEffect(() => {
     completeSmartHandshake()
       .then(async (client) => {
+        // If the client loaded from an incomplete state (no access token), force re-auth
+        if (!client.state?.tokenResponse?.access_token) {
+          throw new Error("No access token found. Session may be incomplete.");
+        }
+
         // Fetch the patient currently in context (selected during the EHR launch)
         try {
           const patientResource = await client.patient.read();
