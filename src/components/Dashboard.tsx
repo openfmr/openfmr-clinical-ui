@@ -29,8 +29,12 @@ function Dashboard() {
     completeSmartHandshake()
       .then(async (client) => {
         // Fetch the patient currently in context (selected during the EHR launch)
-        const patientResource = await client.patient.read();
-        setPatient(patientResource as fhirclient.FHIR.Patient);
+        try {
+          const patientResource = await client.patient.read();
+          setPatient(patientResource as fhirclient.FHIR.Patient);
+        } catch {
+          console.warn("No patient in context — standalone launch without patient scope.");
+        }
 
         // Fetch the logged-in user (the Practitioner who launched the app)
         try {
@@ -43,11 +47,9 @@ function Dashboard() {
         }
       })
       .catch((err) => {
-        console.error("SMART handshake failed:", err);
-        setError(
-          "Failed to complete the SMART on FHIR handshake. " +
-            "Please ensure you launched this application from your EHR system."
-        );
+        console.warn("No active SMART session, redirecting to /launch:", err.message);
+        // No valid session → kick off the OAuth2 flow
+        window.location.href = "/launch";
       })
       .finally(() => setLoading(false));
   }, []);
